@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAR DRIFT — O Jogo</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --orange: #FF6B00;
+    --orange-dark: #CC4A00;
+    --yellow: #FFD600;
+    --dark: #0A0A0A;
+    --dark2: #111111;
+    --dark3: #1A1A1A;
+    --gray: #2A2A2A;
+    --muted: #A8A8A8;
+    --text: #F0F0F0;
+  }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 3rem;
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,107,0,0.15);
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 4px;
+    color: var(--orange);
+  }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a {
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--orange); }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    padding: 6rem 2rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 60%, rgba(255,107,0,0.12) 0%, transparent 70%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 80px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 80px);
+  }
+  .hero-road {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 200px; z-index: 0;
+    background: linear-gradient(to top, rgba(255,107,0,0.06), transparent);
+    border-top: 1px solid rgba(255,107,0,0.1);
+  }
+  /* road lines */
+  .hero-road::after {
+    content: '';
+    position: absolute; top: 50%;
+    left: 0; right: 0; height: 3px;
+    background: repeating-linear-gradient(90deg, var(--yellow) 0, var(--yellow) 60px, transparent 60px, transparent 120px);
+    opacity: 0.3;
+  }
+
+  .hero-eyebrow {
+    position: relative; z-index: 1;
+    font-size: 0.8rem; font-weight: 700; letter-spacing: 5px;
+    color: var(--orange); text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero-title {
+    position: relative; z-index: 1;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 14vw, 12rem);
+    line-height: 0.9;
+    letter-spacing: 6px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  .hero-title span {
+    display: block;
+    color: var(--orange);
+  }
+  .hero-sub {
+    position: relative; z-index: 1;
+    font-size: 1.2rem; font-weight: 600; letter-spacing: 1px;
+    color: var(--muted); max-width: 520px;
+    margin: 2rem auto 3rem;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .hero-sub strong { color: var(--text); }
+
+  .hero-cta {
+    position: relative; z-index: 1;
+    display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  /* CAR SVG */
+  .hero-car {
+    position: absolute; z-index: 0;
+    bottom: 120px; right: -80px;
+    opacity: 0.07;
+    width: 700px;
+    animation: carSlide 1s 0.5s ease both;
+    pointer-events: none;
+  }
+  @keyframes carSlide { from { transform: translateX(120px); opacity: 0; } to { transform: translateX(0); opacity: 0.07; } }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    padding: 0.9rem 2.2rem;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem; font-weight: 700; letter-spacing: 3px;
+    text-transform: uppercase; text-decoration: none;
+    border-radius: 2px;
+    cursor: pointer; border: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn-primary {
+    background: var(--orange);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+  }
+  .btn-primary:hover { box-shadow: 0 5px 14px rgba(0, 0, 0, 0.22); }
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .btn-outline:hover { border-color: var(--orange); color: var(--orange); }
+
+  /* STATS BAR */
+  .stats-bar {
+    background: var(--dark2);
+    border-top: 1px solid var(--gray);
+    border-bottom: 1px solid var(--gray);
+    padding: 2rem 3rem;
+    display: flex; justify-content: center; gap: 5rem; flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem; letter-spacing: 3px;
+    color: var(--orange);
+    display: block;
+  }
+  .stat-label {
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 3px;
+    color: var(--muted); text-transform: uppercase;
+  }
+
+  /* FEATURES */
+  section { padding: 6rem 2rem; }
+  .section-tag {
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 5px;
+    color: var(--orange); text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    letter-spacing: 4px;
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+  .section-title span { color: var(--orange); }
+
+  .features-grid {
+    max-width: 1100px; margin: 4rem auto 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5px;
+    border: 1.5px solid var(--gray);
+  }
+  .feature-card {
+    background: var(--dark2);
+    padding: 2.5rem 2rem;
+    position: relative;
+    transition: background 0.2s;
+  }
+  .feature-card:hover { background: var(--dark3); }
+  .feature-icon {
+    width: 48px; height: 48px;
+    background: rgba(255,107,0,0.12);
+    border: 1px solid rgba(255,107,0,0.25);
+    border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+  .feature-icon svg { width: 24px; height: 24px; stroke: var(--orange); fill: none; stroke-width: 2; }
+  .feature-card h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem; letter-spacing: 3px;
+    margin-bottom: 0.75rem;
+  }
+  .feature-card p { color: var(--muted); font-size: 0.95rem; line-height: 1.6; }
+
+  /* HOW IT WORKS */
+  .how-section {
+    background: var(--dark2);
+    border-top: 1px solid var(--gray);
+    border-bottom: 1px solid var(--gray);
+    text-align: center;
+    padding: 6rem 2rem;
+  }
+  .steps {
+    max-width: 900px; margin: 4rem auto 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0; position: relative;
+  }
+  .steps::before {
+    content: ''; position: absolute;
+    top: 40px; left: 10%; right: 10%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--orange), transparent);
+    opacity: 0.3;
+  }
+  .step {
+    padding: 2rem 1.5rem;
+    position: relative;
+  }
+  .step-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem; letter-spacing: 3px;
+    color: rgba(255,107,0,0.15);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+  .step h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem; letter-spacing: 3px;
+    margin-bottom: 0.5rem; color: var(--text);
+  }
+  .step p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+
+  /* DOWNLOAD */
+  .download-section {
+    text-align: center;
+    padding: 8rem 2rem;
+    position: relative; overflow: hidden;
+  }
+  .download-section::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(255,107,0,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .download-section .section-title { font-size: clamp(3rem, 8vw, 6rem); }
+  .download-note {
+    color: var(--muted); font-size: 0.85rem; letter-spacing: 2px;
+    margin-top: 1.5rem; text-transform: uppercase;
+  }
+
+  /* FOOTER */
+  footer {
+    background: var(--dark2);
+    border-top: 1px solid var(--gray);
+    padding: 2.5rem 3rem;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+  }
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem; letter-spacing: 4px;
+    color: var(--orange);
+  }
+  .footer-copy { color: var(--muted); font-size: 0.8rem; letter-spacing: 1px; }
+  .footer-links { display: flex; gap: 1.5rem; }
+  .footer-links a {
+    color: var(--muted); text-decoration: none; font-size: 0.8rem;
+    letter-spacing: 1px; transition: color 0.2s;
+  }
+  .footer-links a:hover { color: var(--orange); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.6s, transform 0.6s;
+  }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--dark); }
+  ::-webkit-scrollbar-thumb { background: var(--orange-dark); border-radius: 2px; }
+
+  /* COIN animated */
+  .coin-float {
+    display: inline-block;
+    animation: coinBounce 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes coinBounce {
+    from { transform: translateY(0) rotate(-5deg); }
+    to { transform: translateY(-8px) rotate(5deg); }
+  }
+
+  /* CARRO FLUTUANTE FINAL */
+  .floating-car {
+    position: fixed;
+    bottom: 20px;
+    left: -100px;
+    font-size: 4rem;
+    z-index: 50;
+    animation: carRun 8s linear infinite;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.2));
+  }
+  @keyframes carRun {
+    0% { left: -100px; transform: scaleX(1); }
+    100% { left: calc(100vw + 50px); transform: scaleX(1); }
+  }
+
+  /* GARAGEM / CARROS */
+  .cars-grid {
+    max-width: 1200px; margin: 4rem auto 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 2rem;
+  }
+  .car-card {
+    background: var(--dark2);
+    border: 1px solid var(--gray);
+    border-radius: 4px;
+    overflow: hidden;
+    transition: all 0.3s;
+    position: relative;
+  }
+  .car-card:hover {
+    border-color: var(--orange);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+  }
+  .car-preview {
+    background: linear-gradient(135deg, rgba(255,107,0,0.1), rgba(255,107,0,0.05));
+    height: 160px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .car-preview::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent, transparent 10px, rgba(255,107,0,0.05) 10px, rgba(255,107,0,0.05) 20px);
+    pointer-events: none;
+  }
+  .car-info {
+    padding: 1.5rem;
+  }
+  .car-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 2px;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+  }
+  .car-rarity {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 0.3rem 0.7rem;
+    border-radius: 2px;
+    margin-bottom: 0.75rem;
+  }
+  .car-rarity.free {
+    background: rgba(100,200,255,0.15);
+    color: #64C8FF;
+  }
+  .car-rarity.exclusive {
+    background: rgba(255,215,0,0.15);
+    color: var(--yellow);
+  }
+  .car-desc {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 1rem;
+  }
+  .car-stats {
+    display: flex; gap: 1rem; margin-bottom: 1rem;
+    font-size: 0.75rem;
+  }
+  .stat-item {
+    flex: 1;
+    background: var(--dark3);
+    padding: 0.6rem;
+    border-radius: 2px;
+    text-align: center;
+  }
+  .stat-item strong { color: var(--orange); display: block; }
+  .car-action {
+    display: flex; gap: 0.5rem;
+  }
+  .car-btn {
+    flex: 1;
+    padding: 0.7rem;
+    border: none;
+    border-radius: 2px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .car-btn-select {
+    background: rgba(100,200,255,0.15);
+    color: #64C8FF;
+    border: 1px solid #64C8FF;
+  }
+  .car-btn-select:hover {
+    background: #64C8FF;
+    color: var(--dark);
+  }
+  .car-btn-buy {
+    background: var(--orange);
+    color: #fff;
+    border: 1px solid var(--orange);
+    font-weight: 800;
+    position: relative;
+  }
+  .car-btn-buy:hover {
+    background: var(--orange-dark);
+    border-color: var(--orange-dark);
+  }
+  .car-btn-buy .lock-icon {
+    margin-right: 0.3rem;
+  }
+  .car-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: var(--orange);
+    color: #fff;
+    padding: 0.4rem 0.8rem;
+    border-radius: 2px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* MINI GAME */
+  .mini-drift-section {
+    background: linear-gradient(180deg, rgba(255,107,0,0.04), rgba(255,255,255,0.02));
+    border-top: 1px solid rgba(255,255,255,0.06);
+    position: relative;
+  }
+  .mini-drift-shell {
+    max-width: 1100px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .mini-drift-stage {
+    position: relative;
+    max-width: 920px;
+    margin: 2rem auto 0;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px;
+    overflow: hidden;
+    background: #090909;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.35);
+  }
+  .mini-drift-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #0B0B0B;
+  }
+  .mini-drift-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.7));
+  }
+  .mini-drift-overlay.hidden {
+    display: none;
+  }
+  .mini-drift-overlay-card {
+    padding: 1.5rem 2rem;
+    max-width: 420px;
+  }
+  .mini-drift-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    letter-spacing: 4px;
+    line-height: 1;
+    margin-bottom: 0.75rem;
+  }
+  .mini-drift-copy {
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 1.25rem;
+  }
+  .mini-drift-ui {
+    margin: 1.25rem auto 0;
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .mini-drift-pill {
+    padding: 0.7rem 1rem;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.03);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .mini-drift-hint {
+    margin-top: 1rem;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 760px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .mini-drift-controls {
+    margin-top: 1rem;
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .mini-drift-controls .btn {
+    min-width: 170px;
+    justify-content: center;
+  }
+
+</style>
+</head>
+<body>
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">CAR DRIFT</div>
+  <ul class="nav-links">
+    <li><a href="#features">Jogo</a></li>
+    <li><a href="#garage">Garagem</a></li>
+    <li><a href="#how">Como Jogar</a></li>
+    <li><a href="#download">Download</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-road"></div>
+
+  <!-- Giant bg car -->
+  <svg class="hero-car" viewBox="0 0 700 300" xmlns="http://www.w3.org/2000/svg">
+    <rect x="80" y="150" width="540" height="90" rx="12" fill="white"/>
+    <rect x="160" y="90" width="340" height="80" rx="10" fill="white"/>
+    <circle cx="180" cy="240" r="45" fill="white"/>
+    <circle cx="520" cy="240" r="45" fill="white"/>
+    <rect x="260" y="100" width="90" height="60" rx="4" fill="white" opacity="0.4"/>
+    <rect x="360" y="100" width="90" height="60" rx="4" fill="white" opacity="0.4"/>
+  </svg>
+
+  <p class="hero-eyebrow">✦ Feito em Unity ✦</p>
+  <h1 class="hero-title">
+    CAR
+    <span>DRIFT</span>
+  </h1>
+  <p class="hero-sub">
+    Desvia dos obstáculos, apanha <strong>moedas</strong> e conquista cada <strong>fase</strong>. Velocidade máxima. Reflexos ao limite.
+  </p>
+  <div class="hero-cta">
+    <a href="#garage" class="btn btn-primary">
+      Ver Garagem
+    </a>
+    <a href="#download" class="btn btn-outline">
+      ⬇ Download Grátis
+    </a>
+    <a href="#how" class="btn btn-outline">
+      Como Jogar
+    </a>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat">
+    <span class="stat-num">∞</span>
+    <span class="stat-label">Fases</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">
+      <span class="coin-float">🪙</span>
+    </span>
+    <span class="stat-label">Moedas</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">0</span>
+    <span class="stat-label">Custo</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">1</span>
+    <span class="stat-label">Motor Unity</span>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div style="text-align:center; max-width:700px; margin:0 auto;">
+    <p class="section-tag reveal">O Jogo</p>
+    <h2 class="section-title reveal">TUDO O QUE<br><span>PRECISAS SABER</span></h2>
+    <p style="color:var(--muted); line-height:1.7; margin-top:1rem;" class="reveal">
+      Um jogo de corrida hardcore onde cada obstáculo é um desafio e cada moeda conta. Quantas fases consegues passar?
+    </p>
+  </div>
+  <div class="features-grid reveal">
+    <div class="feature-card">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </div>
+      <h3>Obstáculos</h3>
+      <p>Cada fase tem novos obstáculos que testam os teus reflexos ao máximo. Nunca é igual.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 3"/></svg>
+      </div>
+      <h3>Fases</h3>
+      <p>Passa a fase e avança para o próximo nível. A dificuldade aumenta, o adrenalina também.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>
+      </div>
+      <h3>Moedas</h3>
+      <p>Coleta moedas pela pista e acumula pontos. Desbloqueia conquistas e bate o teu recorde.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/><path d="M8 7V5a2 2 0 0 1 4 0v2"/></svg>
+      </div>
+      <h3>Carros</h3>
+      <p>Conduz o teu carro a alta velocidade. Controlo simples, maestria difícil.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how">
+  <p class="section-tag reveal">Como Jogar</p>
+  <h2 class="section-title reveal">3 PASSOS <span>PARA GANHAR</span></h2>
+  <div class="steps">
+    <div class="step reveal">
+      <div class="step-num">01</div>
+      <h3>Desvia</h3>
+      <p>Usa as teclas ou ecrã tátil para desviar dos obstáculos pela pista.</p>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">02</div>
+      <h3>Coleta</h3>
+      <p>Apanha todas as moedas no caminho e aumenta o teu score.</p>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">03</div>
+      <h3>Avança</h3>
+      <p>Chega ao fim da fase e passa para o nível seguinte.</p>
+    </div>
+  </div>
+</section>
+
+<!-- GARAGEM -->
+<section id="garage" style="position: relative;">
+  <p class="section-tag reveal">Sua Frota</p>
+  <h2 class="section-title reveal">GARAGEM DE<br><span>CARROS</span></h2>
+  <p style="color:var(--muted); text-align:center; line-height:1.7; margin-top:1rem; max-width:600px; margin-left:auto; margin-right:auto;" class="reveal">
+    Seleciona o teu carro favorito e desbloqueia carros exclusivos para levar o teu jogo ao próximo nível.
+  </p>
+  <div class="cars-grid reveal">
+    <!-- Carro 1: Starter -->
+    <div class="car-card">
+      <div class="car-preview">🚗</div>
+      <div class="car-info">
+        <h3 class="car-name">SPEEDSTER</h3>
+        <span class="car-rarity free">Grátis</span>
+        <p class="car-desc">O carro inicial. Equilibrado e confiável para começar.</p>
+        <div class="car-stats">
+          <div class="stat-item"><strong>⚡</strong> Velo</div>
+          <div class="stat-item"><strong>🛡️</strong> Resil</div>
+          <div class="stat-item"><strong>⚙️</strong> Manu</div>
+        </div>
+        <div class="car-action">
+          <button class="car-btn car-btn-select">Selecionar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carro 2: Premium -->
+    <div class="car-card">
+      <div class="car-preview">🚒</div>
+      <div class="car-info">
+        <h3 class="car-name">BOMBEIROS  </h3>
+        <span class="car-rarity exclusive">Exclusivo</span>
+        <p class="car-desc">Velocidade máxima. Ideal para jogadores experientes.</p>
+        <div class="car-stats">
+          <div class="stat-item"><strong>⚡</strong> Velo</div>
+          <div class="stat-item"><strong>🛡️</strong> Resil</div>
+          <div class="stat-item"><strong>⚙️</strong> Manu</div>
+        </div>
+        <div class="car-action">
+          <button class="car-btn car-btn-buy" data-car="thunder" data-price="4.99">
+            <span class="lock-icon">🔒</span> 4,99€
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carro 3: Premium -->
+    <div class="car-card">
+      <div class="car-preview">🚓</div>
+      <div class="car-info">
+        <h3 class="car-name">POLÍCIA</h3>
+        <span class="car-rarity exclusive">Exclusivo</span>
+        <p class="car-desc">Aparência premium. Máxima resistência aos obstáculos.</p>
+        <div class="car-stats">
+          <div class="stat-item"><strong>⚡⚡</strong> Velo</div>
+          <div class="stat-item"><strong>🛡️🛡️</strong> Resil</div>
+          <div class="stat-item"><strong>⚙️⚙️</strong> Manu</div>
+        </div>
+        <div class="car-action">
+          <button class="car-btn car-btn-buy" data-car="diamond" data-price="6.99">
+            <span class="lock-icon">🔒</span> 6,99€
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carro 4: Premium Raro -->
+    <div class="car-card">
+      <div class="car-badge">EDIÇÃO LIMITADA</div>
+      <div class="car-preview">🏎️</div>
+      <div class="car-info">
+        <h3 class="car-name">FORMULA1</h3>
+        <span class="car-rarity exclusive">Lendário</span>
+        <p class="car-desc">O pináculo do desempenho. Raro e poderoso.</p>
+        <div class="car-stats">
+          <div class="stat-item"><strong>⚡⚡⚡</strong> Velo</div>
+          <div class="stat-item"><strong>🛡️🛡️</strong> Resil</div>
+          <div class="stat-item"><strong>⚙️⚙️⚙️</strong> Manu</div>
+        </div>
+        <div class="car-action">
+          <button class="car-btn car-btn-buy" data-car="phantom" data-price="9.99">
+            <span class="lock-icon">🔒</span> 9,99€
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DOWNLOAD -->
+<section class="download-section" id="download">
+  <p class="section-tag reveal">Disponível Agora</p>
+  <h2 class="section-title reveal">DESCARREGA<br><span>& JOGA</span></h2>
+  <p style="color:var(--muted); max-width:480px; margin:1.5rem auto 3rem; line-height:1.7; font-size:1rem;" class="reveal">
+    Grátis. Sem anúncios. Feito com paixão em Unity. Descarrega, joga e partilha com os teus amigos.
+  </p>
+  <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;" class="reveal">
+    <a href="#" class="btn btn-primary" style="font-size:1.1rem; padding:1.1rem 3rem;">
+      ⬇ Download para PC
+    </a>
+    <a href="#" class="btn btn-outline" style="font-size:1.1rem; padding:1.1rem 3rem;">
+      ⬇ Download para Android
+    </a>
+  </div>
+  <p class="download-note reveal">Windows · Android · Mais plataformas em breve</p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">CAR DRIFT</div>
+  <p class="footer-copy">© 2025 Car Drift. Feito em Unity por Miguel Botelho.</p>
+  <div class="footer-links">
+    <a href="#hero">Início</a>
+    <a href="#features">Jogo</a>
+    <a href="#garage">Garagem</a>
+    <a href="#download">Download</a>
+  </div>
+</footer>
+
+<!-- CARRO FLUTUANTE -->
+<div class="floating-car">🏎️</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+    }, { threshold: 0.1 });
+    reveals.forEach(el => observer.observe(el));
+
+    // SISTEMA DE COMPRA DE CARROS
+    const buyButtons = document.querySelectorAll('.car-btn-buy');
+    buyButtons.forEach(btn => {
+      btn.addEventListener('click', function() {
+        const carName = this.getAttribute('data-car');
+        const price = this.getAttribute('data-price');
+
+        // Preparado para integração de pagamento (Stripe, PayPal, etc)
+        console.log(`Carro selecionado: ${carName} | Preço: €${price}`);
+
+        // Placeholder para implementação futura
+        alert(`Sistema de pagamento em desenvolvimento!\n\nCarro: ${carName.toUpperCase()}\nPreço: €${price}`);
+      });
+    });
+
+    // Botões de seleção de carro
+    const selectButtons = document.querySelectorAll('.car-btn-select');
+    selectButtons.forEach(btn => {
+      btn.addEventListener('click', function() {
+        selectButtons.forEach(b => {
+          b.style.background = 'rgba(100,200,255,0.15)';
+          b.style.color = '#64C8FF';
+        });
+        this.style.background = '#64C8FF';
+        this.style.color = 'var(--dark)';
+      });
+    });
+  });
+</script>
+
+<section class="electric-car-section">
+  <div style="max-width:1100px; margin:0 auto; text-align:center;">
+    <p class="section-tag">Carro Elétrico</p>
+    <h2 class="section-title"><span>Elétrico</span> na Pista</h2>
+    <p style="color:var(--muted); margin-top:1rem; line-height:1.7;">
+      Um design futurista e silencioso para completar a tua garagem virtual com estilo.
+    </p>
+  </div>
+</section>
+
+<section class="mini-drift-section" id="mini-drift">
+  <div class="mini-drift-shell">
+    <p class="section-tag reveal">Mini Jogo</p>
+    <h2 class="section-title reveal">DESVIA <span>OBJETOS</span></h2>
+    <p class="mini-drift-copy reveal">
+      Desvia dos objetos que caem na pista e tenta sobreviver o máximo de tempo possível. Quanto mais tempo aguentas, mais rápido o jogo fica.
+    </p>
+    <div class="mini-drift-stage reveal">
+      <div class="mini-drift-overlay" id="driftOverlay">
+        <div class="mini-drift-overlay-card">
+          <div class="mini-drift-title">DESVIA</div>
+            <p class="mini-drift-copy">Usa W A S D para mover o carro. Apanha moedas douradas e evita os objetos vermelhos.</p>
+          <button id="driftStartButton" class="btn btn-primary">Começar</button>
+        </div>
+      </div>
+      <canvas id="driftCanvas" class="mini-drift-canvas" width="920" height="420"></canvas>
+    </div>
+    <div class="mini-drift-ui reveal">
+        <span class="mini-drift-pill">Pontos: <strong id="driftScore">0</strong></span>
+        <span class="mini-drift-pill">Nível: <strong id="driftLevel">1</strong></span>
+        <span class="mini-drift-pill">Moedas: <strong id="driftCoins">0</strong></span>
+      <span class="mini-drift-pill">Vidas: <strong id="driftLives">3</strong></span>
+      <span class="mini-drift-pill">Velocidade: <strong id="driftSpeed">3.0</strong></span>
+      <span class="mini-drift-pill">Recorde: <strong id="driftBest">0</strong></span>
+    </div>
+    <div class="mini-drift-controls reveal">
+      <button id="driftRestartButton" class="btn btn-outline">Recomeçar</button>
+    </div>
+    <p class="mini-drift-hint reveal">Dica: apanha moedas douradas para subir os pontos. Aos 1500 pontos, passas para o nível 2.</p>
+  </div>
+</section>
+
+<script>
+  (function() {
+    const canvas = document.getElementById('driftCanvas');
+    const overlay = document.getElementById('driftOverlay');
+    const startButton = document.getElementById('driftStartButton');
+    const restartButton = document.getElementById('driftRestartButton');
+    const scoreEl = document.getElementById('driftScore');
+    const levelEl = document.getElementById('driftLevel');
+    const coinsEl = document.getElementById('driftCoins');
+    const livesEl = document.getElementById('driftLives');
+    const speedEl = document.getElementById('driftSpeed');
+    const bestEl = document.getElementById('driftBest');
+
+    if (!canvas || !overlay || !startButton || !restartButton || !scoreEl || !levelEl || !coinsEl || !livesEl || !speedEl || !bestEl) {
+      return;
+    }
+
+    const ctx = canvas.getContext('2d');
+    const bestKey = 'carDriftMiniBest';
+
+    const state = {
+      running: false,
+      lastTime: 0,
+      score: 0,
+      coins: 0,
+      level: 1,
+      paused: false,
+      pauseTimer: 0,
+      lives: 3,
+      speed: 3,
+      best: 0,
+      lanes: [canvas.width * 0.22, canvas.width * 0.5, canvas.width * 0.78],
+      laneOffset: 0,
+      spawnTimer: 0,
+      coinTimer: 0,
+      flashTimer: 0,
+      obstacles: [],
+      coinsOnTrack: [],
+      keys: {}
+    };
+
+    const player = {
+      x: canvas.width * 0.5,
+      y: canvas.height - 104,
+      w: 46,
+      h: 70,
+      moveSpeed: 4.4
+    };
+
+    function readBestScore() {
+      try {
+        return Number(localStorage.getItem(bestKey) || 0);
+      } catch (error) {
+        return 0;
+      }
+    }
+
+    function writeBestScore(value) {
+      try {
+        localStorage.setItem(bestKey, String(value));
+      } catch (error) {
+        // Ignore storage failures on restricted file:// contexts.
+      }
+    }
+
+    state.best = readBestScore();
+
+    function syncUI() {
+      scoreEl.textContent = Math.floor(state.score);
+      levelEl.textContent = state.level;
+      coinsEl.textContent = state.coins;
+      livesEl.textContent = state.lives;
+      speedEl.textContent = state.speed.toFixed(1);
+      bestEl.textContent = state.best;
+    }
+
+    function resetGame() {
+      state.running = true;
+      state.lastTime = 0;
+      state.score = 0;
+      state.coins = 0;
+      state.level = 1;
+      state.paused = false;
+      state.pauseTimer = 0;
+      state.lives = 3;
+      state.speed = 3;
+      state.laneOffset = 0;
+      state.spawnTimer = 0;
+      state.coinTimer = 0;
+      state.flashTimer = 0;
+      state.obstacles = [];
+      state.coinsOnTrack = [];
+      state.keys = {};
+      player.x = canvas.width * 0.5;
+      player.y = canvas.height - 104;
+      overlay.classList.add('hidden');
+      syncUI();
+    }
+
+    function spawnObstacle() {
+      const laneIndex = Math.floor(Math.random() * state.lanes.length);
+      state.obstacles.push({
+        laneIndex,
+        y: -50,
+        w: 42,
+        h: 66,
+        speed: state.speed + 1.2 + Math.random() * 0.8
+      });
+    }
+
+    function spawnCoin() {
+      const laneIndex = Math.floor(Math.random() * state.lanes.length);
+      state.coinsOnTrack.push({
+        laneIndex,
+        y: -30,
+        r: 12,
+        speed: state.speed + 0.6 + Math.random() * 0.4
+      });
+    }
+
+    function movePlayer(dt) {
+      const horizontal = (state.keys.KeyA || state.keys.a ? -1 : 0) + (state.keys.KeyD || state.keys.d ? 1 : 0);
+      const vertical = (state.keys.KeyW || state.keys.w ? -1 : 0) + (state.keys.KeyS || state.keys.s ? 1 : 0);
+      const scale = dt / 16.67;
+      const roadLeft = canvas.width * 0.17 + player.w / 2;
+      const roadRight = canvas.width * 0.83 - player.w / 2;
+      const roadTop = 12;
+      const roadBottom = canvas.height - player.h - 12;
+
+      player.x = Math.max(roadLeft, Math.min(roadRight, player.x + horizontal * player.moveSpeed * scale));
+      player.y = Math.max(roadTop, Math.min(roadBottom, player.y + vertical * player.moveSpeed * scale));
+    }
+
+    function collidesRect(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function update(dt) {
+      if (!state.running) return;
+
+      if (state.paused) {
+        state.pauseTimer -= dt;
+        if (state.pauseTimer <= 0) {
+          state.paused = false;
+          overlay.classList.add('hidden');
+          overlay.querySelector('.mini-drift-title').textContent = 'DESVIA';
+          overlay.querySelector('.mini-drift-copy').textContent = 'Usa W A S D para mover o carro. Apanha moedas douradas e evita os objetos vermelhos.';
+        }
+        syncUI();
+        return;
+      }
+
+      state.spawnTimer += dt;
+      state.coinTimer += dt;
+      state.flashTimer = Math.max(0, state.flashTimer - dt);
+
+      movePlayer(dt);
+
+      if (state.spawnTimer > (state.level === 1 ? 900 : 700)) {
+        state.spawnTimer = 0;
+        spawnObstacle();
+      }
+      if (state.coinTimer > (state.level === 1 ? 650 : 500)) {
+        state.coinTimer = 0;
+        spawnCoin();
+      }
+
+      state.speed += dt * 0.00005;
+      if (state.level === 2) {
+        state.speed = Math.max(state.speed, 4.2);
+      }
+      state.laneOffset = (state.laneOffset + state.speed * dt * 0.18) % 80;
+
+      state.obstacles.forEach((obstacle) => {
+        obstacle.y += obstacle.speed;
+      });
+      state.obstacles = state.obstacles.filter((obstacle) => {
+        const ox = state.lanes[obstacle.laneIndex] - obstacle.w / 2;
+        const rect = { x: ox, y: obstacle.y, w: obstacle.w, h: obstacle.h };
+        const playerRect = { x: player.x - player.w / 2, y: player.y, w: player.w, h: player.h };
+        const hit = collidesRect(playerRect, rect);
+        if (hit) {
+          state.lives -= 1;
+          state.flashTimer = 180;
+          obstacle.y = canvas.height + 120;
+          return false;
+        }
+        if (obstacle.y > canvas.height + 80) {
+          return false;
+        }
+        return true;
+      });
+
+      state.coinsOnTrack.forEach((coin) => {
+        coin.y += coin.speed;
+      });
+      state.coinsOnTrack = state.coinsOnTrack.filter((coin) => {
+        const cx = state.lanes[coin.laneIndex];
+        const coinRect = { x: cx - coin.r, y: coin.y - coin.r, w: coin.r * 2, h: coin.r * 2 };
+        const playerRect = { x: player.x - player.w / 2, y: player.y, w: player.w, h: player.h };
+        const hit = collidesRect(playerRect, coinRect);
+        if (hit) {
+          state.coins += 1;
+          state.score += 100;
+          return false;
+        }
+        if (coin.y > canvas.height + 60) {
+          return false;
+        }
+        return true;
+      });
+
+      if (state.score >= 1500 && state.level === 1) {
+        state.level = 2;
+        state.paused = true;
+        state.pauseTimer = 1200;
+        state.flashTimer = 220;
+        overlay.querySelector('.mini-drift-title').textContent = 'NIVEL 2';
+        overlay.querySelector('.mini-drift-copy').textContent = 'Boa! Já tens 1500 pontos. O jogo ficou mais rápido e as moedas aparecem com mais frequência.';
+        overlay.classList.remove('hidden');
+      }
+
+      if (state.lives <= 0) {
+        state.running = false;
+        state.best = Math.max(state.best, state.score);
+        writeBestScore(state.best);
+        overlay.classList.remove('hidden');
+        overlay.querySelector('.mini-drift-title').textContent = 'FIM DE JOGO';
+        overlay.querySelector('.mini-drift-copy').textContent = 'Tenta outra vez para bater o teu recorde em pontos e moedas.';
+      }
+
+      syncUI();
+    }
+
+    function drawRoad() {
+      ctx.fillStyle = '#0B0B0B';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#181818';
+      ctx.fillRect(canvas.width * 0.17, 0, canvas.width * 0.66, canvas.height);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 3;
+      const center = canvas.width / 2;
+      for (let y = -80; y < canvas.height + 80; y += 80) {
+        ctx.beginPath();
+        ctx.moveTo(center, y + state.laneOffset);
+        ctx.lineTo(center, y + 34 + state.laneOffset);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(canvas.width * 0.33, 0);
+      ctx.lineTo(canvas.width * 0.33, canvas.height);
+      ctx.moveTo(canvas.width * 0.67, 0);
+      ctx.lineTo(canvas.width * 0.67, canvas.height);
+      ctx.stroke();
+    }
+
+    function drawCar(x, y, color, accent) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, 46, 70);
+      ctx.fillStyle = accent;
+      ctx.fillRect(x + 7, y + 10, 32, 10);
+      ctx.fillStyle = '#111';
+      ctx.fillRect(x + 5, y + 4, 8, 10);
+      ctx.fillRect(x + 33, y + 4, 8, 10);
+      ctx.fillRect(x + 5, y + 56, 8, 10);
+      ctx.fillRect(x + 33, y + 56, 8, 10);
+    }
+
+    function draw() {
+      drawRoad();
+
+      state.obstacles.forEach((obstacle) => {
+        const ox = state.lanes[obstacle.laneIndex] - obstacle.w / 2;
+        ctx.fillStyle = '#E53935';
+        ctx.fillRect(ox, obstacle.y, obstacle.w, obstacle.h);
+        ctx.fillStyle = '#FFF1F1';
+        ctx.fillRect(ox + 8, obstacle.y + 8, obstacle.w - 16, obstacle.h - 16);
+      });
+
+      state.coinsOnTrack.forEach((coin) => {
+        const cx = state.lanes[coin.laneIndex];
+        ctx.beginPath();
+        ctx.fillStyle = '#FFD600';
+        ctx.arc(cx, coin.y, coin.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#FFF7C2';
+        ctx.stroke();
+        ctx.fillStyle = '#0B0B0B';
+        ctx.font = '700 16px Rajdhani, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('€', cx, coin.y + 6);
+      });
+
+      drawCar(player.x - player.w / 2, player.y, '#FF6B00', '#FFD600');
+
+      if (state.flashTimer > 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      ctx.fillStyle = '#fff';
+      ctx.font = '700 20px Rajdhani, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Usa W A S D. Apanha moedas douradas e evita os objetos.', 20, 32);
+      ctx.fillText('Apanha moedas douradas para ganhar pontos. 1500 = nível 2.', 20, 56);
+    }
+
+    function loop(timestamp) {
+      if (!state.lastTime) state.lastTime = timestamp;
+      const dt = timestamp - state.lastTime;
+      state.lastTime = timestamp;
+      if (state.running) {
+        update(dt);
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    startButton.addEventListener('click', () => {
+      overlay.querySelector('.mini-drift-title').textContent = 'DESVIA';
+      overlay.querySelector('.mini-drift-copy').textContent = 'Usa W A S D para mover o carro. Apanha moedas douradas e evita os objetos vermelhos.';
+      resetGame();
+    });
+
+    restartButton.addEventListener('click', () => {
+      overlay.querySelector('.mini-drift-title').textContent = 'DESVIA';
+      overlay.querySelector('.mini-drift-copy').textContent = 'Usa W A S D para mover o carro. Apanha moedas douradas e evita os objetos vermelhos.';
+      resetGame();
+    });
+
+    window.addEventListener('keydown', (event) => {
+      if (event.repeat) {
+        return;
+      }
+
+      if (['w', 'a', 's', 'd', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].includes(event.key) || ['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(event.code)) {
+        state.keys[event.key] = true;
+        state.keys[event.code] = true;
+        event.preventDefault();
+      }
+    });
+
+    window.addEventListener('keyup', (event) => {
+      delete state.keys[event.key];
+      delete state.keys[event.code];
+    });
+
+    window.addEventListener('blur', () => {
+      state.keys = {};
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        state.keys = {};
+      }
+    });
+
+    bestEl.textContent = state.best;
+    syncUI();
+    requestAnimationFrame(loop);
+  })();
+</script>
+
+</body>
+</html>
